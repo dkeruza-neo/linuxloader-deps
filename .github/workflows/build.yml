@@ -17,8 +17,8 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          # libgl-dev: wxQt requires Qt's OpenGL modules even with wxUSE_OPENGL off
-          sudo apt-get install -y --no-install-recommends ninja-build qt6-base-dev libgl-dev
+          # wxQt requires Qt's OpenGL modules even with wxUSE_OPENGL off; on 22.04 they are a separate package
+          sudo apt-get install -y --no-install-recommends ninja-build qt6-base-dev libqt6opengl6-dev libgl-dev
       - name: Build
         run: ./build.sh linux
       - uses: actions/upload-artifact@v4

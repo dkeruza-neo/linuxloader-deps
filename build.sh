@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds every library SquashFS Maker links, static, into out/<platform>/ and packs out/deps-<platform>.tar.xz.
-#   ./build.sh linux     on Ubuntu 22.04 (glibc 2.35 baseline): build-essential cmake ninja-build qt6-base-dev libgl-dev
+#   ./build.sh linux     on Ubuntu 22.04 (glibc 2.35 baseline): build-essential cmake ninja-build qt6-base-dev libqt6opengl6-dev libgl-dev
 #   ./build.sh windows   on Ubuntu 24.04 (GCC 13, as the loader):  cmake ninja-build mingw-w64
 set -euo pipefail
 cd "$(dirname "$0")"
