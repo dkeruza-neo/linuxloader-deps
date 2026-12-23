@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds every library SquashFS Maker links, static, into out/<platform>/ and packs out/deps-<platform>.tar.xz.
 #   ./build.sh linux     on Ubuntu 22.04 (glibc 2.35 baseline): build-essential cmake ninja-build qt6-base-dev libqt6opengl6-dev libgl-dev
-#   ./build.sh windows   on Ubuntu 24.04 (GCC 13, as the loader):  cmake ninja-build mingw-w64
+#   ./build.sh windows   on Ubuntu 24.04 (GCC 13, msvcrt, as the loader): cmake ninja-build mingw-w64
+#                        or on Arch (UCRT): cmake ninja mingw-w64-gcc; the archive is named after the C runtime
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -12,9 +13,16 @@ case "${1:-}" in
         CC_BIN=gcc AR_BIN=ar RANLIB_BIN=ranlib BZ2_CFLAGS="-O2 -fPIC"
         ;;
     windows)
-        PLATFORM=win64-mingw
+        # Ubuntu's posix-threads GCC is named -posix, Arch's is the plain name
+        CC_BIN=$(command -v x86_64-w64-mingw32-gcc-posix || command -v x86_64-w64-mingw32-gcc)
+        # Ubuntu's MinGW targets msvcrt, Arch's UCRT; the two C runtimes do not mix, so each has its own archive
+        if printf '#include <stdio.h>\n#ifdef _UCRT\nUCRT\n#endif\n' | "$CC_BIN" -E -P - | grep -q UCRT; then
+            PLATFORM=win64-ucrt
+        else
+            PLATFORM=win64-mingw
+        fi
         CMAKE_ARGS=(-DCMAKE_TOOLCHAIN_FILE="$PWD/mingw64.cmake")
-        CC_BIN=x86_64-w64-mingw32-gcc-posix AR_BIN=x86_64-w64-mingw32-ar RANLIB_BIN=x86_64-w64-mingw32-ranlib BZ2_CFLAGS="-O2"
+        AR_BIN=x86_64-w64-mingw32-ar RANLIB_BIN=x86_64-w64-mingw32-ranlib BZ2_CFLAGS="-O2"
         ;;
     *) echo "usage: $0 linux|windows" >&2; exit 1 ;;
 esac

@@ -44,8 +44,24 @@ jobs:
           path: out/deps-win64-mingw.tar.xz
           if-no-files-found: error
 
+  windows-ucrt:
+    name: Windows x64 UCRT (MinGW GCC, Arch Linux)
+    runs-on: ubuntu-24.04
+    container: archlinux:latest   # Arch's MinGW targets UCRT; the job runs inside the image
+    steps:
+      - name: Install packages
+        run: pacman -Syu --noconfirm --needed base-devel cmake ninja git bzip2 mingw-w64-gcc mingw-w64-binutils mingw-w64-crt mingw-w64-headers mingw-w64-winpthreads
+      - uses: actions/checkout@v4
+      - name: Build
+        run: ./build.sh windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deps-win64-ucrt
+          path: out/deps-win64-ucrt.tar.xz
+          if-no-files-found: error
+
   release:
-    needs: [linux, windows]
+    needs: [linux, windows, windows-ucrt]
     runs-on: ubuntu-24.04
     permissions:
       contents: write   # gh release create
@@ -62,6 +78,6 @@ jobs:
           cd out
           sha256sum deps-*.tar.xz > SHA256SUMS
           cat SHA256SUMS
-          gh release create "${{ inputs.tag }}" deps-linux-x64.tar.xz deps-win64-mingw.tar.xz SHA256SUMS \
+          gh release create "${{ inputs.tag }}" deps-linux-x64.tar.xz deps-win64-mingw.tar.xz deps-win64-ucrt.tar.xz SHA256SUMS \
             --title "${{ inputs.tag }}" \
             --notes "Static libraries for SquashFS Maker. Pin these SHA-256 values in the consumer:"$'\n\n```\n'"$(cat SHA256SUMS)"$'\n```'
