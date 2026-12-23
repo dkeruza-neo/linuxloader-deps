@@ -17,7 +17,8 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build libgtk-3-dev
+          # libgl-dev: wxQt requires Qt's OpenGL modules even with wxUSE_OPENGL off
+          sudo apt-get install -y --no-install-recommends ninja-build qt6-base-dev libgl-dev
       - name: Build
         run: ./build.sh linux
       - uses: actions/upload-artifact@v4

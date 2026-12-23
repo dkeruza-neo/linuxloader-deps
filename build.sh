@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds every library SquashFS Maker links, static, into out/<platform>/ and packs out/deps-<platform>.tar.xz.
-#   ./build.sh linux     on Ubuntu 22.04 (glibc 2.35 baseline): build-essential cmake ninja-build libgtk-3-dev
+#   ./build.sh linux     on Ubuntu 22.04 (glibc 2.35 baseline): build-essential cmake ninja-build qt6-base-dev libgl-dev
 #   ./build.sh windows   on Ubuntu 24.04 (GCC 13, as the loader):  cmake ninja-build mingw-w64
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -79,7 +79,7 @@ cmake_lib libarchive-3.8.12 -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF
 
 # core + base only; png/regex/expat/nanosvg are wx's own copies, zlib is ours (one zlib in the final link)
 cmake_lib wxWidgets-3.4.0 -DwxBUILD_SHARED=OFF -DwxBUILD_SAMPLES=OFF -DwxBUILD_TESTS=OFF -DwxBUILD_DEMOS=OFF \
-    -DwxBUILD_TOOLKIT="$([ "$PLATFORM" = linux-x64 ] && echo gtk3 || echo msw)" \
+    -DwxBUILD_TOOLKIT="$([ "$PLATFORM" = linux-x64 ] && echo qt || echo msw)" \
     -DwxUSE_ZLIB=sys -DwxUSE_LIBPNG=builtin -DwxUSE_REGEX=builtin -DwxUSE_EXPAT=builtin \
     -DwxUSE_LIBJPEG=OFF -DwxUSE_LIBTIFF=OFF -DwxUSE_LIBWEBP=OFF -DwxUSE_LIBLZMA=OFF -DwxUSE_LIBMSPACK=OFF \
     -DwxUSE_LIBSDL=OFF -DwxUSE_LIBNOTIFY=OFF -DwxUSE_SECRETSTORE=OFF -DwxUSE_LIBGNOMEVFS=OFF \
@@ -99,7 +99,7 @@ cp "$SRC/zstd-1.6.0/LICENSE" "$PREFIX/licenses/zstd.txt"
 cp "$SRC/libarchive-3.8.12/COPYING" "$PREFIX/licenses/libarchive.txt"
 cp "$SRC/wxWidgets-3.4.0/docs/licence.txt" "$PREFIX/licenses/wxWidgets.txt"
 # CMake exports record absolute paths: our own prefix (wx -> zlib) becomes the file's relocatable
-# _IMPORT_PREFIX, and the build machine's system libraries (GTK, X11, libc) plain names for any distro's linker
+# _IMPORT_PREFIX, and the build machine's system libraries (Qt, X11, libc) plain names for any distro's linker
 { grep -rlE "$PREFIX|/usr/lib/x86_64-linux-gnu/lib[^/\";]+\.so" "$PREFIX/lib/cmake" || true; } | while read -r f; do
     sed -i -E -e "s#$PREFIX#\${_IMPORT_PREFIX}#g" \
         -e 's#/usr/lib/x86_64-linux-gnu/lib([A-Za-z0-9_.+-]+)\.so#\1#g' "$f"
