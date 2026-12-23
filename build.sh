@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds every library SquashFS Maker links, static, into out/<platform>/ and packs out/deps-<platform>.tar.xz.
 #   ./build.sh linux     on Ubuntu 22.04 (glibc 2.35 baseline): build-essential cmake ninja-build qt6-base-dev libqt6opengl6-dev libgl-dev
+#                        plus SDL3's: pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev
+#                        libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libdbus-1-dev libegl-dev
 #   ./build.sh windows   on Ubuntu 24.04 (GCC 13, msvcrt, as the loader): cmake ninja-build mingw-w64
 #                        or on Arch (UCRT): cmake ninja mingw-w64-gcc; the archive is named after the C runtime
 set -euo pipefail
@@ -43,6 +45,7 @@ SOURCES=(
     "zstd-1.6.0|https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz|2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
     "libarchive-3.8.12|https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.xz|eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950"
     "wxWidgets-3.4.0|https://github.com/wxWidgets/wxWidgets/releases/download/v3.4.0/wxWidgets-3.4.0.tar.bz2|e23668b201f7be4379db70006e307414657a1739300c3720f5915947533031f9"
+    "SDL3-3.4.18|https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz|9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3"
 )
 for entry in "${SOURCES[@]}"; do
     IFS='|' read -r name url sha <<< "$entry"
@@ -85,6 +88,12 @@ cmake_lib libarchive-3.8.12 -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF
     -DPOSIX_REGEX_LIB=NONE -DENABLE_PCREPOSIX=OFF -DENABLE_PCRE2POSIX=OFF -DENABLE_LIBGCC=OFF \
     -DENABLE_ACL=OFF -DENABLE_XATTR=OFF -DENABLE_ICONV=OFF -DENABLE_WERROR=OFF
 
+# SDL3 for the ImGui SquashFS Maker on Linux (Windows links the loader's libs/win64). X11, Wayland and D-Bus
+# (file dialogs) are loaded at run time: their headers are needed here, nothing of theirs is linked
+if [ "$PLATFORM" = linux-x64 ]; then
+    cmake_lib SDL3-3.4.18 -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+fi
+
 # core + base only; png/regex/expat/nanosvg are wx's own copies, zlib is ours (one zlib in the final link)
 cmake_lib wxWidgets-3.4.0 -DwxBUILD_SHARED=OFF -DwxBUILD_SAMPLES=OFF -DwxBUILD_TESTS=OFF -DwxBUILD_DEMOS=OFF \
     -DwxBUILD_TOOLKIT="$([ "$PLATFORM" = linux-x64 ] && echo qt || echo msw)" \
@@ -106,6 +115,7 @@ cp "$SRC/lz4-1.11.1/lib/LICENSE" "$PREFIX/licenses/lz4.txt"
 cp "$SRC/zstd-1.6.0/LICENSE" "$PREFIX/licenses/zstd.txt"
 cp "$SRC/libarchive-3.8.12/COPYING" "$PREFIX/licenses/libarchive.txt"
 cp "$SRC/wxWidgets-3.4.0/docs/licence.txt" "$PREFIX/licenses/wxWidgets.txt"
+[ "$PLATFORM" = linux-x64 ] && cp "$SRC/SDL3-3.4.18/LICENSE.txt" "$PREFIX/licenses/SDL3.txt"
 # CMake exports record absolute paths: our own prefix (wx -> zlib) becomes the file's relocatable
 # _IMPORT_PREFIX, and the build machine's system libraries (Qt, X11, libc) plain names for any distro's linker
 { grep -rlE "$PREFIX|/usr/lib/x86_64-linux-gnu/lib[^/\";]+\.so" "$PREFIX/lib/cmake" || true; } | while read -r f; do

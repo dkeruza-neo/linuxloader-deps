@@ -8,7 +8,7 @@ Prebuilt static libraries for the Linux Loader tools (SquashFS Maker), so the lo
 | `deps-win64-mingw.tar.xz` | Ubuntu 24.04 | MinGW-w64 GCC 13, posix threads, msvcrt | MinGW GCC ≥ 13 posix on msvcrt: Ubuntu/Debian, MSYS2 MINGW64 (not llvm-mingw) |
 | `deps-win64-ucrt.tar.xz` | Arch Linux | MinGW-w64 GCC (current Arch), posix threads, UCRT | Arch/CachyOS MinGW, MSYS2 UCRT64 |
 
-Contents, all static (license notices in `licenses/`): wxWidgets 3.4.0 (`core` + `base`; Qt 6 on Linux, MSW on Windows), libarchive 3.8.12
+Contents, all static (license notices in `licenses/`): wxWidgets 3.4.0 (`core` + `base`; Qt 6 on Linux, MSW on Windows), SDL3 3.4.18 (Linux only), libarchive 3.8.12
 (zlib, bzip2, xz, lz4 and zstd only), zstd 1.6.0, xz 5.8.5, lz4 1.11.1, zlib 1.4, bzip2 1.0.8. Every source tarball is
 pinned by SHA-256 in `build.sh`.
 

@@ -19,6 +19,9 @@ jobs:
           sudo apt-get update
           # wxQt requires Qt's OpenGL modules even with wxUSE_OPENGL off; on 22.04 they are a separate package
           sudo apt-get install -y --no-install-recommends ninja-build qt6-base-dev libqt6opengl6-dev libgl-dev
+          # SDL3: headers of what it loads at run time (X11, Wayland, D-Bus for the file dialogs)
+          sudo apt-get install -y --no-install-recommends pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxss-dev libxfixes-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libdbus-1-dev libegl-dev
       - name: Build
         run: ./build.sh linux
       - uses: actions/upload-artifact@v4
