@@ -27,7 +27,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: deps-linux-x64
-          path: out/deps-linux-x64.tar.xz
+          path: |
+            out/deps-linux-x64.tar.xz
+            out/wx-linux-x64.tar.xz
           if-no-files-found: error
 
   windows:
@@ -44,7 +46,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: deps-win64-mingw
-          path: out/deps-win64-mingw.tar.xz
+          path: |
+            out/deps-win64-mingw.tar.xz
+            out/wx-win64-mingw.tar.xz
           if-no-files-found: error
 
   windows-ucrt:
@@ -60,7 +64,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: deps-win64-ucrt
-          path: out/deps-win64-ucrt.tar.xz
+          path: |
+            out/deps-win64-ucrt.tar.xz
+            out/wx-win64-ucrt.tar.xz
           if-no-files-found: error
 
   release:
@@ -79,8 +85,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd out
-          sha256sum deps-*.tar.xz > SHA256SUMS
+          sha256sum deps-*.tar.xz wx-*.tar.xz > SHA256SUMS
           cat SHA256SUMS
-          gh release create "${{ inputs.tag }}" deps-linux-x64.tar.xz deps-win64-mingw.tar.xz deps-win64-ucrt.tar.xz SHA256SUMS \
+          gh release create "${{ inputs.tag }}" deps-*.tar.xz wx-*.tar.xz SHA256SUMS \
             --title "${{ inputs.tag }}" \
             --notes "Static libraries for SquashFS Maker. Pin these SHA-256 values in the consumer:"$'\n\n```\n'"$(cat SHA256SUMS)"$'\n```'

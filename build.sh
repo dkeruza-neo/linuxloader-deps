@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Builds every library SquashFS Maker links, static, into out/<platform>/ and packs out/deps-<platform>.tar.xz.
+# Builds the static libraries into out/<platform>/ and packs them in two archives:
+#   out/deps-<platform>.tar.xz  libarchive and codecs (+ SDL3 on Linux), what SquashFS Maker links
+#   out/wx-<platform>.tar.xz    wxWidgets only, unpacked over deps-<platform> (it links that zlib)
 #   ./build.sh linux     on Ubuntu 22.04 (glibc 2.35 baseline): build-essential cmake ninja-build qt6-base-dev libqt6opengl6-dev libgl-dev
 #                        plus SDL3's: pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxtst-dev
 #                        libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libdbus-1-dev libegl-dev
@@ -123,5 +125,11 @@ cp "$SRC/wxWidgets-3.4.0/docs/licence.txt" "$PREFIX/licenses/wxWidgets.txt"
         -e 's#/usr/lib/x86_64-linux-gnu/lib([A-Za-z0-9_.+-]+)\.so#\1#g' "$f"
 done
 
-tar -C out -cJf "out/deps-$PLATFORM.tar.xz" "$PLATFORM"
-(cd out && sha256sum "deps-$PLATFORM.tar.xz")
+# wxWidgets' own install manifest splits it from the rest; files removed above are skipped
+WX_FILES="$BUILD/wx-files.txt"
+{ cat "$BUILD/wxWidgets-3.4.0/install_manifest.txt"; echo; echo "$PREFIX/licenses/wxWidgets.txt"; } \
+    | while read -r f; do [ -n "$f" ] && [ -e "$f" ] && echo "$PLATFORM/${f#"$PREFIX"/}"; done > "$WX_FILES"
+{ cat "$WX_FILES"; printf '%s\n' "$PLATFORM/include/wx-3.4" "$PLATFORM/lib/wx" "$PLATFORM/lib/cmake/wxWidgets-3.4"; } > "$BUILD/wx-exclude.txt"
+tar -C out -cJf "out/deps-$PLATFORM.tar.xz" --exclude-from="$BUILD/wx-exclude.txt" "$PLATFORM"
+tar -C out -cJf "out/wx-$PLATFORM.tar.xz" -T "$WX_FILES"
+(cd out && sha256sum "deps-$PLATFORM.tar.xz" "wx-$PLATFORM.tar.xz")
